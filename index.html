@@ -4,15 +4,15 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self' https://api.open-meteo.com blob: data:; font-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
     <meta name="referrer" content="no-referrer">
-    <meta name="academy-build" content="standalone-academy-block-02b">
+    <meta name="academy-build" content="standalone-academy-block-03">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="A private homeschool academy with customizable ambience and learning records.">
     <meta name="theme-color" content="#100c1b">
-    <link rel="manifest" href="./manifest.json?v=02b">
+    <link rel="manifest" href="./manifest.json?v=03">
     <link rel="icon" type="image/png" sizes="48x48" href="./icon2.0-48.png">
     <link rel="apple-touch-icon" sizes="180x180" href="./icon2.0-180.png">
     <meta name="apple-mobile-web-app-title" content="Syllabus">
-    <meta name="somniasyllabus-build" content="standalone-academy-block-02b">
+    <meta name="somniasyllabus-build" content="standalone-academy-block-03">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>SomniaSyllabus | The Academy</title>
@@ -1752,8 +1752,14 @@
                 <h4 class="section-title">Widgets</h4>
                 <label class="display-setting"><span>Clock and date</span><input type="checkbox" id="show-clock" checked onchange="setWidgetVisibility('clock',this.checked)"></label>
                 <label class="display-setting"><span>Local weather</span><input type="checkbox" id="show-weather" checked onchange="setWidgetVisibility('weather',this.checked)"></label>
+                <h4 class="section-title">Sanctuary backup</h4>
+                <button type="button" class="toy-btn" id="sanctuary-export" onclick="exportSyllabusSanctuary()">Back up sanctuary</button>
+                <button type="button" class="toy-btn" id="sanctuary-restore" onclick="document.getElementById('sanctuary-restore-file').click()">Restore sanctuary</button>
+                <input id="sanctuary-restore-file" type="file" accept=".somnia,application/octet-stream" hidden onchange="restoreSyllabusSanctuary(this)">
+                <p id="sanctuary-backup-status" class="display-note" role="status">One private file for the Academy and your entire personalized room. Keep a copy outside this browser.</p>
+                <p class="display-note">Restore merges learner records, saved rooms and uploaded files, then applies the saved appearance. The backup is not encrypted.</p>
                 <button type="button" class="toy-btn" id="previous-atmosphere" hidden onclick="importPreviousAtmosphere()">Import previous room settings</button><h4 class="section-title">Privacy</h4>
-                <p class="display-note">Learning records, uploads and room settings stay in this browser. No account or AI. Export Academy records regularly. Weather shares approximate coordinates with Open-Meteo only on request.</p>
+                <p class="display-note">Learning records, uploads and room settings stay in this browser. No account or AI. Back up your sanctuary regularly. Weather shares approximate coordinates with Open-Meteo only on request.</p>
                 <h4 class="section-title">Install &amp; offline</h4>
                 <div class="pwa-card">
                     <img src="icon2.0-192.png" alt="" class="pwa-app-icon" width="52" height="52">
@@ -1762,7 +1768,7 @@
                 <button type="button" id="pwa-install" class="toy-btn" onclick="installSyllabus()">Install app</button>
                 <button type="button" id="pwa-offline" class="toy-btn" onclick="saveSyllabusOffline()" disabled>Save offline library</button>
                 <p id="pwa-offline-status" class="display-note" role="status">Preparing offline service…</p>
-                <p class="display-note">Optional download: about 45 MB. Export your Academy records regularly; offline storage is not a backup.</p>
+                <p class="display-note">Optional download: about 45 MB. Use Back up sanctuary regularly; offline storage is not a backup.</p>
                 <button type="button" class="toy-btn" onclick="checkSyllabusUpdate()">Check for updates</button>
                 <button type="button" id="pwa-apply-update" class="toy-btn" onclick="applySyllabusUpdate()" hidden>Apply update</button>
                 <p id="pwa-update-status" class="display-note" role="status"></p>
@@ -1774,7 +1780,7 @@
             <div id="tab-protips" class="tab-content">
                 <button class="toy-btn" onclick="switchTab('tab-display')">Back to display</button>
                 <ul style="font-size:.9rem;color:var(--text-muted);line-height:1.65;padding-left:20px">
-                    <li><strong>Academy:</strong> Manage learners, subjects, attendance, learning records and lesson plans. Export your Academy data to keep a private copy outside the browser.</li>
+                    <li><strong>Academy:</strong> Manage learners, subjects, attendance, learning records and lesson plans. Use Display → Back up sanctuary for the Academy and room together, or export records from the Academy alone.</li>
                     <li><strong>Ambience:</strong> Open Audio to mix sounds and stop playback. Select a preset, upload a Canvas or adjust Effects to personalize the room.</li>
                     <li><strong>Timer:</strong> Set a focus period in Timer. The countdown continues while the Academy is open.</li>
                     <li><strong>Display:</strong> Display contains Full screen and Cloak controls. Cloak hides controls; click the scene or press Escape to restore them.</li>
@@ -1971,6 +1977,7 @@
             document.getElementById('ui-wrapper').inert=true;
         }
         function restoreUI(){
+            if(sanctuaryBusy)return;
             if(document.body.classList.contains('cloaked')){
                 document.body.classList.remove('cloaked');
                 document.getElementById('ui-wrapper').inert=false;
@@ -3261,7 +3268,7 @@ window.addEventListener('DOMContentLoaded', function () {
             }
         });
         document.addEventListener('keydown',event=>{
-            if(event.key!=='Escape'||(document.getElementById('ac-profile-dialog')?.open||document.getElementById('ac-report-dialog')?.open))return;
+            if(event.key!=='Escape'||sanctuaryBusy||(document.getElementById('ac-profile-dialog')?.open||document.getElementById('ac-report-dialog')?.open))return;
             if(document.body.classList.contains('cloaked')){restoreUI();return;}
             if(document.getElementById('somnia-dialog').classList.contains('active'))return;
             if(document.getElementById('lightbox-modal').classList.contains('active')){toggleModal('lightbox-modal');return;}
@@ -3510,13 +3517,13 @@ body.low-gpu #glow-layer {filter:none!important}
   };
   window.applySyllabusUpdate=async function(){
     if(!registration?.waiting||applyRequested)return;
-    if(academyBusy){await somniaAlert('Wait a moment','Finish saving or importing your Academy before updating.');return;}
+    if(academyBusy||sanctuaryBusy){await somniaAlert('Wait a moment','Finish saving or importing your Academy before updating.');return;}
     if(academyHasDraft()){await somniaAlert('Save your changes first','Save or clear your Academy form before updating.');return;}
-    if(academyBusy||mediaWriteBusy){await somniaAlert('Storage in progress','Wait until the backup or upload finishes.');return;}
+    if(academyBusy||mediaWriteBusy||sanctuaryBusy){await somniaAlert('Storage in progress','Wait until the backup or upload finishes.');return;}
     if(packBusy){await somniaAlert('Download in progress','Wait for the offline download to finish before updating.');return;}
     const confirmed=await somniaConfirm('Apply update?','Syllabus will reload. Current sounds, casting and running timers may stop; saved Academy records and personalization stay on this device.');
     if(!confirmed)return;
-    if(academyHasDraft()||academyBusy||mediaWriteBusy)return;
+    if(academyHasDraft()||academyBusy||mediaWriteBusy||sanctuaryBusy)return;
     applyRequested=true;say('pwa-update-status','Applying update…');
     try{registration.waiting.postMessage({type:'SKIP_WAITING'});}
     catch(e){applyRequested=false;say('pwa-update-status','Update not applied. Try again later.');}
@@ -3713,7 +3720,7 @@ ac('ac-download-pdf').onclick=async()=>{if(!acReportModel||acReportBusy)return;a
 const oldOpenAcademy=openAcademy, oldCloseAcademy=closeAcademy;
 openAcademy=function(){acMode='daily';acDeskDate=acDay();oldOpenAcademy();document.body.classList.add('academy-open')};
 closeAcademy=function(){if(academyHasDraft()&&!confirm('Close the Academy with unsaved form changes?'))return;oldCloseAcademy();document.body.classList.remove('academy-open')};
-window.addEventListener('beforeunload',event=>{if(academyHasDraft()||academyBusy){event.preventDefault();event.returnValue=''}});
+window.addEventListener('beforeunload',event=>{if(academyHasDraft()||academyBusy||sanctuaryBusy){event.preventDefault();event.returnValue=''}});
 
 </script>
 <style>body.drawer-open .nav-logo,body.academy-open .nav-logo{visibility:hidden} #maker-panel .drawer-identity h2{font-size:22px} #maker-panel .academy-preset-card .preset-card-label{display:block}</style><style>/* Daily desk brings the user's real homeschool work to the foreground. */
@@ -3727,6 +3734,261 @@ window.addEventListener('beforeunload',event=>{if(academyHasDraft()||academyBusy
 @media(max-width:700px){.academy-workspace{height:calc(100dvh - 14px)}.ac-sidebar{width:100%;max-height:190px;gap:5px;padding:8px 10px}.ac-sidebar .ac-home-btn{font-size:14px;padding:7px 10px;min-height:33px}.ac-sidebar-bottom{display:flex;flex-direction:row;align-items:flex-start;gap:7px}.ac-sidebar-bottom details{padding:5px 0}.ac-sidebar-bottom details button{font-size:11px}.ac-main{padding:12px}.ac-desk-head h3{font-size:24px}.ac-desk-head{margin-bottom:10px;gap:8px}.ac-date-controls{width:100%;gap:5px}.ac-date-controls input{flex:1;width:100px}.ac-week-strip{gap:4px;margin-bottom:10px}.academy-workspace .ac-week-day{display:flex;flex-direction:column;padding:5px 2px;gap:2px}.ac-week-day span{font-size:9px}.ac-week-day strong{font-size:19px}.ac-week-day small{font-size:9px}.ac-card{padding:12px}.ac-section-heading{flex-wrap:wrap}.ac-section-heading h4{font-size:19px}.ac-section-heading button{font-size:11px;padding:7px 8px;min-height:31px}.ac-att-summary{font-size:11px}.ac-att-row{gap:6px;padding:9px 0}.ac-att-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.academy-workspace .ac-att-options button{font-size:11px;padding:6px 3px}.ac-header #ac-message{max-width:130px;font-size:10px}.ac-header h2{font-size:20px}.ac-preview-scroll{padding:8px}.ac-preview-scroll .ac-paper{padding:16px}.ac-paper h1{font-size:22px}.ac-report-toolbar{gap:5px;padding:10px}.ac-report-toolbar button{font-size:11px!important;padding:8px!important}.ac-report-head{padding:10px}.ac-report-head h3{font-size:19px}}
 @media print{html,body{height:auto!important;width:auto!important;overflow:visible!important;background:white!important;color:black!important;display:block!important}body.ac-printing>*:not(#ac-print-sheet){display:none!important}body.ac-printing #ac-print-sheet{display:block!important;position:static!important;visibility:visible!important;padding:0!important;width:auto!important}body.ac-printing #ac-print-sheet *{visibility:visible!important;color:#20202a!important}.ac-paper-row{break-inside:avoid}.ac-paper h2,.ac-paper h3{break-after:avoid}body.ac-printing .ac-paper{max-width:none!important;font:12px Arial,sans-serif} @page{size:letter;margin:.55in}}
  .ac-repeat-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}.ac-quick-form .ac-repeat-days label{display:flex;flex-direction:row;align-items:center;gap:4px;padding:6px;border:1px solid var(--frame-line);border-radius:6px}.ac-repeat-days input[type=checkbox]{width:15px;height:15px;accent-color:var(--frame-gold);flex:none}.ac-repeat-days label{font-size:11px}
-</style></body>
+</style><div id="sanctuary-progress" class="sanctuary-progress" role="status" aria-live="polite" tabindex="-1" hidden><div class="sanctuary-progress-card"><span aria-hidden="true">❖</span><p id="sanctuary-progress-text">Preparing sanctuary…</p></div></div>
+<style>.sanctuary-progress{background:#10091dbd}.sanctuary-progress-card{background:#1a1226f2}.sanctuary-progress-card p{margin:12px 0 0}#sanctuary-backup-status{overflow-wrap:anywhere}</style>
+<script>
+/* SomniaSyllabus complete local sanctuary backup. Separate from Scribes / Scheds. */
+let sanctuaryBusy=false;
+const SYL_BACKUP_MAGIC='SOMNIASYLLABUS-BACKUP-1\n', SYL_BACKUP_FORMAT='SomniaSyllabus Sanctuary';
+const SYL_HEADER_LIMIT=16*1024*1024,SYL_MEDIA_LIMIT=5000;
+const SYL_PREFS=['syllabus_v2_active_state','syllabus_v2_active_bg_key','syllabus_v2_active_preset_label','syllabus_v2_master_volume','syllabus_v2_low_gpu','syllabus_v2_show_clock','syllabus_v2_show_weather','syllabus_v2_resume_mix'];
+const sylEncoder=new TextEncoder(),sylDecoder=new TextDecoder('utf-8',{fatal:true});
+const sylEl=id=>document.getElementById(id);
+let backupPreviousInert=false;
+function backupStatus(text){sylEl('sanctuary-backup-status').textContent=text;sylEl('sanctuary-progress-text').textContent=text;}
+function setSanctuaryBusy(busy){
+ sanctuaryBusy=busy;const ui=sylEl('ui-wrapper'),progress=sylEl('sanctuary-progress');
+ if(busy){backupPreviousInert=ui.inert;ui.inert=true;progress.hidden=false;progress.focus();}
+ else{progress.hidden=true;ui.inert=backupPreviousInert;}
+ sylEl('sanctuary-export').disabled=busy;sylEl('sanctuary-restore').disabled=busy;
+}
+async function backupAllowed(){
+ if(sanctuaryBusy||academyBusy||mediaWriteBusy)return false;
+ if(academyHasDraft()){await somniaAlert('Save your Academy first','Save or clear any unfinished lesson, attendance or learning form before making or restoring a complete backup.');return false;}
+ if(vaultReadError||acStorageError){await somniaAlert('Storage needs attention','Saved rooms or learner records could not be read safely. Do not clear browser data. Keep your existing backup files.');return false;}
+ return true;
+}
+function backupReadPresets(raw){const presets=JSON.parse(raw||'[]');if(!Array.isArray(presets)||presets.length>20000||presets.some(p=>!p||typeof p.name!=='string'))throw Error('Saved presets could not be read safely.');return presets;}
+function backupReadAcademy(raw){return validateSanctuaryAcademy(JSON.parse(raw||'{"students":[]}'));}
+function validateSanctuaryAcademy(data){
+ // Require the existing Academy shape before normalizing it. No foreign app data.
+ if(!data||!Array.isArray(data.students)||data.students.length>1000)throw Error('Invalid Academy records.');
+ const idOK=x=>typeof x==='string'&&x.length>0&&x.length<=100;
+ const str=(x,n)=>typeof x==='string'&&x.length<=n;
+ const date=x=>typeof x==='string'&&(/^\d{4}-\d\d-\d\d$/.test(x)&&!Number.isNaN(Date.parse(x+'T12:00:00'))&&new Date(x+'T12:00:00Z').toISOString().slice(0,10)===x);
+ const unique=(rows,key)=>new Set(rows.map(r=>r[key])).size===rows.length;
+ for(const s of data.students){
+  if(!s||!idOK(s.id)||!str(s.name,80)||!s.name.trim()||!str(s.level,80)||!Array.isArray(s.subjects)||s.subjects.some(x=>!str(x,80))||!Array.isArray(s.attendance)||!Array.isArray(s.lessons)||!Array.isArray(s.records))throw Error('Invalid learner profile.');
+  for(const a of [s.subjects,s.attendance,s.lessons,s.records])if(a.length>20000)throw Error('Too many records in one learner profile.');
+  for(const r of s.attendance)if(!r||!date(r.date)||!acStatuses.includes(r.status)||!str(r.note,3000))throw Error('Invalid attendance record.');
+  for(const r of s.lessons)if(!r||!idOK(r.id)||!str(r.title,160)||!str(r.subject,80)||!(r.date===''||date(r.date))||!str(r.note,5000)||typeof r.done!=='boolean'||!(r.completedDate===undefined||r.completedDate===''||date(r.completedDate)))throw Error('Invalid lesson record.');
+  for(const r of s.records)if(!r||!idOK(r.id)||!date(r.date)||!str(r.title,160)||!str(r.subject,80)||!Number.isFinite(r.minutes)||r.minutes<0||r.minutes>1440||!str(r.grade,80)||!str(r.note,5000)||!(r.lessonId===undefined||str(r.lessonId,100)))throw Error('Invalid learning record.');
+  if(!unique(s.attendance,'date')||!unique(s.lessons,'id')||!unique(s.records,'id'))throw Error('Duplicate records within a learner profile. Export the original Academy JSON before making changes.');
+ }
+ return acNormalize(data);
+}
+function sanitizeSyllabusPreferences(prefs){
+ if(!prefs||typeof prefs!=='object'||Array.isArray(prefs))throw Error('Invalid atmosphere settings.');
+ const out={};
+ for(const k of SYL_PREFS){
+  if(!Object.hasOwn(prefs,k))continue;const v=prefs[k];if(v===null){out[k]=null;continue;}
+  if(typeof v!=='string')throw Error('Invalid saved preference.');
+  if(k==='syllabus_v2_active_state'){const state=JSON.parse(v);if(!state||typeof state!=='object'||Array.isArray(state))throw Error('Invalid atmosphere state.');out[k]=JSON.stringify(sanitizeVisualState(state));}
+  else if(k==='syllabus_v2_active_bg_key'){out[k]=safeBackgroundKey(v);}
+  else if(k==='syllabus_v2_active_preset_label'){out[k]=v.slice(0,200);}
+  else if(k==='syllabus_v2_master_volume'){out[k]=String(bounded(v,0,1,.7));}
+  else if(k==='syllabus_v2_resume_mix'){const mix=JSON.parse(v);if(!Array.isArray(mix))throw Error('Invalid audio mix.');out[k]=JSON.stringify(sanitizeMix(mix));}
+  else if(v==='0'||v==='1')out[k]=v;else throw Error('Invalid display setting.');
+ }
+ return out;
+}
+function preferenceSnapshot(){return new Map([AC_KEY,'syllabusV2Vault',...SYL_PREFS].map(k=>[k,localStorage.getItem(k)]));}
+function prefsUnchanged(before){for(const [k,v] of before)if(localStorage.getItem(k)!==v)return false;return true;}
+function captureBackupPrefs(before){
+ const v=Object.fromEntries(SYL_PREFS.map(k=>[k,before.get(k)]));
+ if(v.syllabus_v2_active_state===null){
+  const css=getComputedStyle(document.documentElement),cssValue=k=>css.getPropertyValue(k).trim();
+  v.syllabus_v2_active_state=JSON.stringify({bodyClass:document.documentElement.className,glowClass:sylEl('glow-layer').className,particleType:window.particleType,particleCount:window.particleCount,vars:{
+   speed:cssValue('--anim-speed'),opac:cssValue('--glow-opac'),bright:cssValue('--bg-bright'),zoom:cssValue('--bg-zoom'),pColor:getVisualColor('--particle-color','var(--primary)'),gColor:getVisualColor('--glow-color','var(--primary-glow)'),glowSize:cssValue('--glow-size'),particleSize:cssValue('--particle-size'),pOpacity:cssValue('--particle-opacity')}});
+ }
+ if(v.syllabus_v2_master_volume===null)v.syllabus_v2_master_volume=sylEl('master-gain-slider').value;
+ if(v.syllabus_v2_show_clock===null)v.syllabus_v2_show_clock=sylEl('show-clock').checked?'1':'0';
+ if(v.syllabus_v2_show_weather===null)v.syllabus_v2_show_weather=sylEl('show-weather').checked?'1':'0';
+ if(v.syllabus_v2_resume_mix===null)v.syllabus_v2_resume_mix='[]';
+ return sanitizeSyllabusPreferences(v);
+}
+async function backupDatabaseSnapshot(){
+ const db=await dbPromise;return new Promise((resolve,reject)=>{
+  const tx=db.transaction('media','readonly'),media=tx.objectStore('media'),keys=media.getAllKeys(),values=media.getAll();
+  tx.oncomplete=()=>resolve(new Map(keys.result.map((k,i)=>[k,values.result[i]])));
+  tx.onabort=tx.onerror=()=>reject(tx.error||Error('Could not read uploaded media.'));
+ });
+}
+function buildSyllabusBackup(header,blobs){
+ const bytes=sylEncoder.encode(JSON.stringify(header));if(!bytes.length||bytes.length>SYL_HEADER_LIMIT)throw Error('Backup metadata exceeds 16 MB.');
+ const length=new Uint8Array(4);new DataView(length.buffer).setUint32(0,bytes.length,false);
+ return new Blob([sylEncoder.encode(SYL_BACKUP_MAGIC),length,bytes,...blobs],{type:'application/octet-stream'});
+}
+async function parseSyllabusBackup(file){
+ const magic=sylEncoder.encode(SYL_BACKUP_MAGIC),prefixSize=magic.length+4;
+ if(!file||file.size<prefixSize)throw Error('Not a SomniaSyllabus sanctuary backup.');
+ const prefix=new Uint8Array(await file.slice(0,prefixSize).arrayBuffer());
+ if(sylDecoder.decode(prefix.slice(0,magic.length))!==SYL_BACKUP_MAGIC)throw Error('Wrong file type. Choose a Syllabus .somnia backup, not a Scribes, Scheds or records-only file.');
+ const size=new DataView(prefix.buffer).getUint32(magic.length,false);
+ if(!size||size>SYL_HEADER_LIMIT||prefixSize+size>file.size)throw Error('Invalid backup header.');
+ const h=JSON.parse(sylDecoder.decode(await file.slice(prefixSize,prefixSize+size).arrayBuffer()));
+ if(!h||h.format!==SYL_BACKUP_FORMAT||h.version!==1||!Array.isArray(h.presets)||h.presets.length>20000||h.presets.some(p=>!p||typeof p.name!=='string')||!Array.isArray(h.media)||h.media.length>SYL_MEDIA_LIMIT)throw Error('Unsupported sanctuary backup.');
+ if(!Number.isInteger(h.missingMedia)||h.missingMedia<0)throw Error('Invalid backup metadata.');
+ const academy=validateSanctuaryAcademy(h.academy),presets=h.presets.map(sanitizePreset),settings=sanitizeSyllabusPreferences(h.settings);
+ const seen=new Set(),media=[];let offset=prefixSize+size;
+ for(const item of h.media){
+  if(!item||!mediaTypeAllowed(item.key,item.type)||seen.has(item.key)||!Number.isSafeInteger(item.size)||item.size<=0||item.size>file.size-offset||typeof item.name!=='string')throw Error('Invalid uploaded media record.');
+  seen.add(item.key);media.push({key:item.key,name:item.name.slice(0,200),blob:file.slice(offset,offset+item.size,item.type)});offset+=item.size;
+ }
+ if(offset!==file.size)throw Error('Backup file size mismatch.');
+ return {academy,presets,settings,media,missingMedia:h.missingMedia};
+}
+function referencedMedia(presets,settings){
+ const mix=settings.syllabus_v2_resume_mix?JSON.parse(settings.syllabus_v2_resume_mix):[];
+ return [...presets.flatMap(p=>[p.bgKey,...p.audio.map(a=>a.id)]),settings.syllabus_v2_active_bg_key,...mix.map(a=>a.id)].filter(k=>mediaKeyValid(k));
+}
+async function exportSyllabusSanctuary(){
+ if(!await backupAllowed()||sanctuaryBusy)return;setSanctuaryBusy(true);backupStatus('Collecting your sanctuary…');let message='',ok=false;
+ try{
+  const before=preferenceSnapshot(),settings=captureBackupPrefs(before),presets=backupReadPresets(before.get('syllabusV2Vault')).map(sanitizePreset),academy=backupReadAcademy(before.get(AC_KEY));
+  if(before.get(AC_KEY)!==acRaw||before.get('syllabusV2Vault')!==vaultBaseline)throw Error('Another window changed your saved Academy or presets. Reload before backing up.');
+  const snapshot=await backupDatabaseSnapshot(),all=[...snapshot].filter(([k])=>mediaKeyValid(k));
+  if(all.length>SYL_MEDIA_LIMIT)throw Error('More than 5,000 uploaded files; export Academy records separately.');
+  const media=[],blobs=[],missing=new Set();
+  for(let i=0;i<all.length;i++){
+   const [key,blob]=all[i];backupStatus('Collecting uploaded files '+(i+1)+' / '+all.length);
+   if(!(blob instanceof Blob)||!blob.size||!mediaTypeAllowed(key,blob.type)){missing.add(key);continue;}
+   const nameKey='syllabus_v2_name_'+key,name=localStorage.getItem(nameKey);before.set(nameKey,name);
+   media.push({key,type:blob.type,size:blob.size,name:(name||'').slice(0,200)});blobs.push(blob);
+  }
+  const have=new Set(media.map(m=>m.key));for(const key of referencedMedia(presets,settings))if(!have.has(key))missing.add(key);
+  if(!prefsUnchanged(before))throw Error('Another window changed your saved data. Close other Syllabus windows and retry.');
+  const header={format:SYL_BACKUP_FORMAT,version:1,createdAt:new Date().toISOString(),missingMedia:missing.size,academy,presets,settings,media};
+  const blob=buildSyllabusBackup(header,blobs),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='SomniaSyllabus-Sanctuary-'+acDay()+'.somnia';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  backupStatus('Backup ready — '+academy.students.length+' learners, '+presets.length+' rooms, '+media.length+' uploaded files.');ok=true;
+  message='Your browser has been asked to save your sanctuary. Keep the .somnia file private; it is not encrypted.'+(missing.size?' WARNING: '+missing.size+' uploaded or referenced files were unavailable. Available data is included; retain earlier backups.':'');
+ }catch(e){backupStatus('Backup not created. Existing data is unchanged.');message=(e?.message||'Unable to create the backup.')+' No existing data was changed.';}
+ finally{setSanctuaryBusy(false);}
+ await somniaAlert(ok?'Sanctuary backup':'Backup not completed',message);
+}
+async function backupBlobsMatch(a,b){
+ if(!(a instanceof Blob)||a.size!==b.size||a.type!==b.type)return false;
+ const step=1024*1024;
+ for(let at=0;at<a.size;at+=step){const x=new Uint8Array(await a.slice(at,at+step).arrayBuffer()),y=new Uint8Array(await b.slice(at,at+step).arrayBuffer());if(x.some((v,i)=>v!==y[i]))return false;}
+ return true;
+}
+async function planBackupMedia(pack,existing,before){
+ const used=new Map(existing),mapping=new Map(),added=[],reused=[],names=new Map();
+ for(let i=0;i<pack.media.length;i++){
+  const item=pack.media[i];backupStatus('Checking uploaded files '+(i+1)+' / '+pack.media.length);
+  let key=item.key,n=0;
+  while(used.has(key)){
+   const old=used.get(key);if(await backupBlobsMatch(old,item.blob))break;
+   key=item.key.slice(0,item.key.indexOf('_')+1)+'restore_'+item.key.slice(item.key.indexOf('_')+1,112)+'_'+(++n);
+   if(n>SYL_MEDIA_LIMIT)throw Error('Too many conflicting media keys.');
+  }
+  mapping.set(item.key,key);
+  if(!used.has(key)){used.set(key,item.blob);added.push({...item,key});}
+  else if(existing.has(key))reused.push({key,blob:existing.get(key)});
+  const nameKey='syllabus_v2_name_'+key;if(!before.has(nameKey))before.set(nameKey,localStorage.getItem(nameKey));
+  if(item.name&&before.get(nameKey)===null&&!names.has(nameKey))names.set(nameKey,item.name);
+ }
+ return {mapping,added,reused,names};
+}
+function remapBackupAppearance(pack,mapping){
+ const remap=key=>mediaKeyValid(key)?mapping.get(key)||null:key;
+ const mix=list=>list.map(a=>({id:remap(a.id),vol:a.vol})).filter(a=>a.id);
+ const presets=pack.presets.map(p=>({...p,bgKey:remap(p.bgKey),audio:mix(p.audio)}));
+ const settings={...pack.settings};
+ if(Object.hasOwn(settings,'syllabus_v2_active_bg_key'))settings.syllabus_v2_active_bg_key=remap(settings.syllabus_v2_active_bg_key);
+ if(settings.syllabus_v2_resume_mix!==null&&settings.syllabus_v2_resume_mix!==undefined)settings.syllabus_v2_resume_mix=JSON.stringify(mix(JSON.parse(settings.syllabus_v2_resume_mix)));
+ return {presets,settings};
+}
+function mergeBackupPresets(existing,incoming){
+ const result=existing.slice(),seen=new Set(existing.map(p=>JSON.stringify(sanitizePreset(p))));
+ for(const p of incoming){const fingerprint=JSON.stringify(p);if((p.isPermanent&&result.some(x=>x.isPermanent))||seen.has(fingerprint))continue;result.push(p);seen.add(fingerprint);}
+ if(result.length>20000)throw Error('Too many saved rooms after merge.');
+ return result;
+}
+/* Learner IDs persist across devices. Merge nonconflicting dated/ID records;
+   if the same record or profile disagrees, retain the whole incoming
+   learner as a separate review copy, so no attendance or grade is lost. */
+function mergeAcademyRecords(existing,incoming){
+ const result=structuredClone(existing),counts={newLearners:0,mergedLearners:0,conflicts:0,attendance:0,lessons:0,records:0};
+ const fingerprint=s=>JSON.stringify({...s,id:''});
+ function rowMerge(a,b,key){
+  const map=new Map(a.map(r=>[r[key],r])),out=a.slice();let added=0;
+  for(const r of b){const old=map.get(r[key]);if(old){if(JSON.stringify(old)!==JSON.stringify(r))return null;}else{out.push(r);map.set(r[key],r);added++;}}
+  return {out,added};
+ }
+ function recordCounts(s){counts.attendance+=s.attendance.length;counts.lessons+=s.lessons.length;counts.records+=s.records.length;}
+ for(const item of incoming.students){
+  const index=result.students.findIndex(s=>s.id===item.id);
+  if(index<0){result.students.push(structuredClone(item));counts.newLearners++;recordCounts(item);continue;}
+  const old=result.students[index];
+  const attendance=rowMerge(old.attendance,item.attendance,'date'),lessons=rowMerge(old.lessons,item.lessons,'id'),records=rowMerge(old.records,item.records,'id');
+  const profileConflict=old.name!==item.name||(old.level&&item.level&&old.level!==item.level);
+  if(!profileConflict&&attendance&&lessons&&records){
+   const next={...old,level:old.level||item.level,subjects:[...new Set([...old.subjects,...item.subjects])],attendance:attendance.out,lessons:lessons.out,records:records.out};
+   if(JSON.stringify(next)!==JSON.stringify(old)){result.students[index]=next;counts.mergedLearners++;counts.attendance+=attendance.added;counts.lessons+=lessons.added;counts.records+=records.added;}
+  }else{
+   const copy={...structuredClone(item),name:(item.name.slice(0,67)+' (restored)').slice(0,80)};
+   if(result.students.some(s=>fingerprint(s)===fingerprint(copy)))continue;
+   // Deterministic conflict copies avoid repeated duplicates; exact comparison above.
+   let hash=2166136261;for(const c of fingerprint(copy)){hash^=c.codePointAt(0);hash=Math.imul(hash,16777619);}
+   const stem='restore_'+item.id.slice(0,65)+'_'+(hash>>>0).toString(16);let id=stem,n=0;
+   while(result.students.some(s=>s.id===id))id=stem+'_'+(++n);
+   result.students.push({...copy,id});counts.conflicts++;recordCounts(item);
+  }
+ }
+ return {academy:validateSanctuaryAcademy(result),counts};
+}
+async function commitBackupMedia(mediaPlan){
+ const db=await dbPromise;
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('media','readwrite'),ms=tx.objectStore('media');
+  const checks=mediaPlan.reused.map(item=>({item,request:ms.get(item.key)}));let pending=checks.length,why='Media restore failed; no new media was committed.';
+  tx.oncomplete=()=>resolve(mediaPlan.added.length);tx.onabort=tx.onerror=()=>reject(Error(why));
+  function add(){try{for(const {item,request} of checks){const value=request.result;if(!(value instanceof Blob)||value.size!==item.blob.size||value.type!==item.blob.type)throw Error('An uploaded file changed in another window. Please retry.');}for(const item of mediaPlan.added)ms.add(item.blob,item.key);}catch(e){why=e.message;tx.abort();}}
+  if(!pending)add();else for(const {request} of checks)request.onsuccess=()=>{if(--pending===0)add();};
+ });
+}
+function writeSyllabusBackupPrefs(updates,before){
+ const touched=[];
+ if(!prefsUnchanged(before))throw Error('Another Syllabus window changed saved records or preferences. Existing local records were not overwritten.');
+ try{
+  for(const [key,value] of updates){if(value===before.get(key))continue;if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);touched.push(key);}
+ }catch(e){
+  let failed=false;
+  for(const key of touched.filter(k=>before.get(k)===null)){try{if(localStorage.getItem(key)===updates.get(key))localStorage.removeItem(key);else failed=true;}catch(err){failed=true;}}
+  for(const key of touched.filter(k=>before.get(k)!==null).reverse()){try{if(localStorage.getItem(key)===updates.get(key))localStorage.setItem(key,before.get(key));else failed=true;}catch(err){failed=true;}}
+  throw Error(failed?'Some settings could not be rolled back; keep both backups and reload.':'Records or preferences could not be saved; previous local values were restored.');
+ }
+}
+async function restoreSyllabusSanctuary(input){
+ const file=input.files?.[0];input.value='';if(!file||!await backupAllowed()||sanctuaryBusy)return;
+ setSanctuaryBusy(true);backupStatus('Validating sanctuary backup…');
+ let committed=false,complete=false,cancelled=false,message='';
+ try{
+  const pack=await parseSyllabusBackup(file);
+  const confirm=await somniaConfirm('Restore sanctuary?','This backup contains '+pack.academy.students.length+' learners, '+pack.presets.length+' saved rooms and '+pack.media.length+' uploaded files. Nonconflicting records merge. Conflicting learners are kept as separate restored copies; existing records are retained. The saved appearance will be applied. Back up this device first and close other Syllabus windows. Restore only a trusted file.','RESTORE');
+  if(!confirm){cancelled=true;backupStatus('Restore cancelled. Nothing changed.');return;}
+  if(academyBusy||mediaWriteBusy||academyHasDraft()||vaultReadError||acStorageError)throw Error('Finish saving your Academy or uploads first.');
+  const before=preferenceSnapshot(),presets=backupReadPresets(before.get('syllabusV2Vault')),existing=backupReadAcademy(before.get(AC_KEY));
+  if(before.get(AC_KEY)!==acRaw||before.get('syllabusV2Vault')!==vaultBaseline)throw Error('Another window changed the records or presets. Reload before restoring.');
+  const snapshot=await backupDatabaseSnapshot(),mediaPlan=await planBackupMedia(pack,snapshot,before);
+  const restored=remapBackupAppearance(pack,mediaPlan.mapping),nextPresets=mergeBackupPresets(presets,restored.presets),merged=mergeAcademyRecords(existing,pack.academy);
+  const updates=new Map([['syllabusV2Vault',JSON.stringify(nextPresets)],...Object.entries(restored.settings),...mediaPlan.names,[AC_KEY,JSON.stringify(merged.academy)]]);
+  if(!prefsUnchanged(before))throw Error('Another Syllabus window changed saved data. Close it and retry.');
+  backupStatus('Saving uploaded media…');const mediaCount=await commitBackupMedia(mediaPlan);committed=true;
+  backupStatus('Saving learner records and applying atmosphere…');writeSyllabusBackupPrefs(updates,before);
+  savedVault=nextPresets;vaultBaseline=localStorage.getItem('syllabusV2Vault');acData=merged.academy;acRaw=localStorage.getItem(AC_KEY);complete=true;
+  backupStatus('Sanctuary restored. Reload to apply the room.');
+  const lost=new Set(referencedMedia(pack.presets,pack.settings).filter(k=>!mediaPlan.mapping.has(k))),c=merged.counts;
+  message='Added '+c.newLearners+' learners and merged '+c.mergedLearners+' learner profiles; '+c.attendance+' attendance entries, '+c.lessons+' lessons, '+c.records+' learning entries; '+(nextPresets.length-presets.length)+' rooms and '+mediaCount+' uploaded files. '+c.conflicts+' conflicting learner profiles were preserved as separate restored copies. Existing records were retained.'+(pack.missingMedia||lost.size?' WARNING: some uploaded media was unavailable in this backup; the remaining items were restored.':'')+' Reload to apply the restored room.';
+ }catch(e){
+  if(committed){backupStatus('Uploaded files restored; records or settings need attention.');message='Uploaded files were saved, but the records/settings step did not finish. '+(e?.message||'Keep your backup and retry.')+' Reload before retrying. Your original backup remains usable.';}
+  else{backupStatus('Restore not completed.');message=(e?.message||'Invalid backup or storage unavailable.')+' Existing saved records were not removed. Keep both backup files.';}
+ }finally{if(sanctuaryBusy)setSanctuaryBusy(false);}
+ if(cancelled)return;if(message)await somniaAlert(complete?'Sanctuary restored':committed?'Partial restore':'Restore not completed',message);
+ if(committed)location.reload();
+}
+
+</script>
+</body>
 </html>
- 
