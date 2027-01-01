@@ -1,4 +1,4 @@
-/* SomniaSyllabus Block 02b — scoped offline PWA.
+/* SomniaSyllabus Block 03 — scoped offline PWA.
  * Update SHELL_VERSION whenever releasing a new app shell.
  * CacheStorage is origin-wide on GitHub Pages: never delete unrelated caches.
  */
@@ -6,7 +6,7 @@
 const ROOT = new URL(self.registration.scope);
 const ROOT_PATH = ROOT.pathname;
 const PREFIX = 'somniasyllabus-pwa:' + ROOT_PATH + ':';
-const SHELL_VERSION = '02.1';
+const SHELL_VERSION = '03.0';
 const SHELL_CACHE = PREFIX + 'shell-' + SHELL_VERSION;
 const ASSET_CACHE = PREFIX + 'assets-v2';
 const shellFiles = ['index.html','manifest.json','icon2.0.png','icon2.0-192.png','icon2.0-180.png','icon2.0-48.png','icon2.0-maskable.png'];
@@ -158,4 +158,3 @@ self.addEventListener('message',event=>{
   if(data.type==='PACK_STATUS')event.waitUntil(getPackStatus().then(s=>send({type:'PACK_STATUS',...s})).catch(()=>send({type:'PACK_ERROR'})));
   if(data.type==='DOWNLOAD_PACK')event.waitUntil(downloadPack(send).catch(()=>send({type:'PACK_ERROR'})));
 });
- 
